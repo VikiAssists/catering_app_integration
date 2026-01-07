@@ -31,17 +31,17 @@ class PlatesRepository {
     await _db.collection(_collection).doc(plate.id).update(plate.toMap());
   }
 
-  /// Add meal to plate
-  Future<void> addMealToPlate(String plateId, String mealId) async {
+  /// Add item to plate
+  Future<void> addMenuItemToPlate(String plateId, String menuItemId) async {
     await _db.collection(_collection).doc(plateId).update({
-      'mealIds': FieldValue.arrayUnion([mealId]),
+      'menuItemIds': FieldValue.arrayUnion([menuItemId]),
     });
   }
 
-  /// Remove meal from plate
-  Future<void> removeMealFromPlate(String plateId, String mealId) async {
+  /// Remove item from plate
+  Future<void> removeMenuItemFromPlate(String plateId, String menuItemId) async {
     await _db.collection(_collection).doc(plateId).update({
-      'mealIds': FieldValue.arrayRemove([mealId]),
+      'menuItemIds': FieldValue.arrayRemove([menuItemId]),
     });
   }
 

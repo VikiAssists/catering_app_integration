@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:catering_app/models/meal.dart';
+import 'package:catering_app/models/menu-item.dart';
 import 'package:catering_app/models/order.dart' as order_model;
 import 'package:catering_app/data/orders_repository.dart';
 
 class OrderPlacementScreen extends StatefulWidget {
   static const routeName = '/place-order';
 
-  final String categoryTitle;
-  final List<Meal> meals;
-  final List<Meal> extraMeals;
+  final String plateTitle;
+  final List<MenuItem> menuItems;
+  final List<MenuItem> extraMenuItems;
 
   const OrderPlacementScreen({
     super.key,
-    required this.categoryTitle,
-    required this.meals,
-    this.extraMeals = const [],
+    required this.plateTitle,
+    required this.menuItems,
+    this.extraMenuItems = const [],
   });
 
   @override
@@ -41,7 +41,7 @@ class _OrderPlacementScreenState extends State<OrderPlacementScreen> {
 
   final List<order_model.CustomItem> _customItems = [];
 
-  List<Meal> get _combinedMeals => [...widget.meals, ...widget.extraMeals];
+  List<MenuItem> get _combinedMenuItems => [...widget.menuItems, ...widget.extraMenuItems];
 
   double _calcTotal() {
     final guests = int.tryParse(_guestController.text) ?? 0;
@@ -51,18 +51,18 @@ class _OrderPlacementScreenState extends State<OrderPlacementScreen> {
     if (overridePerPlate != null && overridePerPlate > 0) {
       perPlateTotal = overridePerPlate;
     } else {
-      perPlateTotal = _combinedMeals.fold<double>(
+      perPlateTotal = _combinedMenuItems.fold<double>(
         0.0,
         (s, m) => s + m.pricePerPlate,
       );
     }
 
-    final mealsTotal = perPlateTotal * guests;
+    final menuItemsTotal = perPlateTotal * guests;
     final customTotal = _customItems.fold<double>(0.0, (s, c) => s + c.total);
     final extraCharges = double.tryParse(_extraChargesController.text) ?? 0;
     final discount = double.tryParse(_discountController.text) ?? 0;
 
-    return mealsTotal + customTotal + extraCharges - discount;
+    return menuItemsTotal + customTotal + extraCharges - discount;
   }
 
   Future<void> _pickDate() async {
@@ -176,7 +176,7 @@ class _OrderPlacementScreenState extends State<OrderPlacementScreen> {
 
     final order = order_model.Order(
       id: const Uuid().v4(),
-      categoryTitle: widget.categoryTitle,
+      plateTitle: widget.plateTitle,
       functionDate: _functionDate!,
       venue: _venueController.text.trim(),
       guestCount: int.tryParse(_guestController.text) ?? 0,
@@ -184,7 +184,7 @@ class _OrderPlacementScreenState extends State<OrderPlacementScreen> {
       contactPhone: _phoneController.text.trim(),
       notes: _notesController.text.trim(),
       budget: double.tryParse(_budgetController.text) ?? 0,
-      meals: _combinedMeals,
+      menuItems: _combinedMenuItems,
       customItems: _customItems,
       totalAmount: total,
       createdAt: DateTime.now(),
@@ -249,14 +249,14 @@ Navigator.of(context).pushNamedAndRemoveUntil('/orders', (route) => false);
   @override
   Widget build(BuildContext context) {
     final computedTotal = _calcTotal();
-    final perPlatePrice = _combinedMeals.fold<double>(
+    final perPlatePrice = _combinedMenuItems.fold<double>(
       0.0,
       (s, m) => s + m.pricePerPlate,
     );
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Place Order - ${widget.categoryTitle}'),
+        title: Text('Place Order - ${widget.plateTitle}'),
       ),
       body: Form(
         key: _formKey,
@@ -370,25 +370,25 @@ Navigator.of(context).pushNamedAndRemoveUntil('/orders', (route) => false);
               ),
             ),
 
-            // SELECTED MEALS SECTION
-            _buildSectionHeader('Selected Meals'),
+            // SELECTED MENU ITEMS SECTION
+            _buildSectionHeader('Selected Menu Items'),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (_combinedMeals.isEmpty)
-                      const Text('No meals selected',style: TextStyle(color: Colors.white),)
+                    if (_combinedMenuItems.isEmpty)
+                      const Text('No menu items selected',style: TextStyle(color: Colors.white),)
                     else
-                      ..._combinedMeals.map((meal) => Padding(
+                      ..._combinedMenuItems.map((menuItem) => Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Expanded(child: Text(meal.title,style: TextStyle(color: Colors.amber),)),
+                                Expanded(child: Text(menuItem.name,style: TextStyle(color: Colors.amber),)),
                                 Text(
-                                  'Rs. ${meal.pricePerPlate.toStringAsFixed(0)}/plate',
+                                  'Rs. ${menuItem.pricePerPlate.toStringAsFixed(0)}/plate',
                                   style: const TextStyle(fontWeight: FontWeight.bold,color: Colors.amber),
                                 ),
                               ],

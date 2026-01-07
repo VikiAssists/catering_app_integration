@@ -5,11 +5,11 @@ import 'package:firebase_core/firebase_core.dart';
 
 import 'package:catering_app/screens/tabs.dart';
 import 'package:catering_app/screens/orders_screen.dart';
-import 'package:catering_app/screens/edit_meals_screen.dart';
+import 'package:catering_app/screens/edit_menu_items_screen.dart';
 import 'package:catering_app/screens/OrderPlacementScreen.dart';
 import 'package:catering_app/screens/manager/manager_calendar_screen.dart';
 
-import 'package:catering_app/models/meal.dart';
+import 'package:catering_app/models/menu-item.dart';
 
 // 🔥 REQUIRED for Firebase
 Future<void> main() async {
@@ -21,8 +21,8 @@ Future<void> main() async {
 final theme = ThemeData(
   useMaterial3: true,
   colorScheme: ColorScheme.fromSeed(
-    brightness: Brightness.dark,
-    seedColor: const Color.fromARGB(255, 131, 57, 0),
+    // brightness: Brightness.dark,
+    seedColor: const Color.fromARGB(255, 0, 128, 0),
   ),
   textTheme: GoogleFonts.latoTextTheme(),
 );
@@ -45,33 +45,33 @@ class App extends StatelessWidget {
 
       /// Routes WITH arguments
       onGenerateRoute: (settings) {
-        if (settings.name == EditMealsScreen.routeName) {
+        if (settings.name == EditMenuItemsScreen.routeName) {
           final args = settings.arguments as Map<String, dynamic>?;
 
           if (args != null &&
-              args['categoryTitle'] != null &&
-              args['meals'] != null) {
+              args['plateTitle'] != null &&
+              args['menuItems'] != null) {
             return MaterialPageRoute(
-              builder: (ctx) => EditMealsScreen(
-                categoryTitle: args['categoryTitle'],
-                meals: args['meals'] as List<Meal>,
+              builder: (ctx) => EditMenuItemsScreen(
+                plateTitle: args['plateTitle'],
+                menuItems: args['menuItems'] as List<MenuItem>,
               ),
             );
           }
 
-          return _errorRoute('Invalid args for EditMealsScreen');
+          return _errorRoute('Invalid args for EditMenuItemsScreen');
         }
 
         if (settings.name == OrderPlacementScreen.routeName) {
           final args = settings.arguments as Map<String, dynamic>?;
 
           if (args != null &&
-              args['categoryTitle'] != null &&
-              args['meals'] != null) {
+              args['plateTitle'] != null &&
+              args['menuItems'] != null) {
             return MaterialPageRoute(
               builder: (ctx) => OrderPlacementScreen(
-                categoryTitle: args['categoryTitle'],
-                meals: args['meals'] as List<Meal>,
+                plateTitle: args['plateTitle'],
+                menuItems: args['menuItems'] as List<MenuItem>,
               ),
             );
           }

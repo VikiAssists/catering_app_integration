@@ -78,7 +78,7 @@ class _OrdersByDateScreenState extends State<OrdersByDateScreen> {
                   margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: ListTile(
                     title: Text(
-                      o.categoryTitle,
+                      o.plateTitle,
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text(

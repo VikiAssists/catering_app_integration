@@ -1,27 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:catering_app/models/plate.dart';
-import 'package:catering_app/models/meal.dart';
+import 'package:catering_app/models/menu-item.dart';
 import 'package:catering_app/data/plates_repository.dart';
-import 'package:catering_app/widgets/category_grid_item.dart';
-import 'package:catering_app/screens/meals.dart';
+import 'package:catering_app/widgets/plate_grid_item.dart';
+import 'package:catering_app/screens/menu_items.dart';
 import 'package:uuid/uuid.dart';
 
-class CategoriesScreen extends StatelessWidget {
-  const CategoriesScreen({
+class PlatesScreen extends StatelessWidget {
+  const PlatesScreen({
     super.key,
     required this.onToggleFavorite,
-    required this.availableMeals,
+    required this.availableMenuItems,
   });
 
-  final void Function(Meal meal) onToggleFavorite;
-  final List<Meal> availableMeals;
+  final void Function(MenuItem menuItem) onToggleFavorite;
+  final List<MenuItem> availableMenuItems;
 
-  void _selectCategory(BuildContext context, Plate plate) {
+  void _selectPlate(BuildContext context, Plate plate) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (ctx) => MealsScreen(
+        builder: (ctx) => MenuItemsScreen(
           title: plate.title,
-          categoryId: plate.id,
+          plateId: plate.id,
           onToggleFavorite: onToggleFavorite,
         ),
       ),
@@ -53,9 +53,9 @@ class CategoriesScreen extends StatelessWidget {
     );
   }
 
-  double _computePerPlateForCategory(String categoryId) {
-    final meals = availableMeals.where((m) => m.categories.contains(categoryId));
-    return meals.fold(0.0, (s, m) => s + m.pricePerPlate);
+  double _computePerPlateForPlate(String plateId) {
+    final menuItems = availableMenuItems.where((m) => m.plates.contains(plateId));
+    return menuItems.fold(0.0, (s, m) => s + m.pricePerPlate);
   }
 
   void _addPlate(BuildContext context) {
@@ -140,7 +140,7 @@ class CategoriesScreen extends StatelessWidget {
 
         return Scaffold(
           body: plates.isEmpty
-              ? const Center(child: Text('No categories yet. Add one!'))
+              ? const Center(child: Text('No plates yet. Add one!'))
               : GridView.builder(
                   padding: const EdgeInsets.all(24),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -152,11 +152,11 @@ class CategoriesScreen extends StatelessWidget {
                   itemCount: plates.length,
                   itemBuilder: (ctx, index) {
                     final plate = plates[index];
-                    return CategoryGridItem(
+                    return PlateGridItem(
                       plate: plate,
-                      perPlate: _computePerPlateForCategory(plate.id),
-                      onSelectCategory: () {
-                        _selectCategory(context, plate);
+                      perPlate: _computePerPlateForPlate(plate.id),
+                      onSelectPlate: () {
+                        _selectPlate(context, plate);
                       },
                       onDelete: () => _deletePlate(context, plate),
                     );

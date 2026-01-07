@@ -1,47 +1,47 @@
-// lib/screens/edit_meals_screen.dart
+// lib/screens/edit_menu_items_screen.dart
 import 'package:flutter/material.dart';
-import 'package:catering_app/models/meal.dart';
+import 'package:catering_app/models/menu-item.dart';
 
-class EditMealsScreen extends StatefulWidget {
-  static const routeName = '/edit-meals';
+class EditMenuItemsScreen extends StatefulWidget {
+  static const routeName = '/edit-menu-items';
 
-  final String categoryTitle;
-  final List<Meal> meals;
+  final String plateTitle;
+  final List<MenuItem> menuItems;
 
-  const EditMealsScreen({
+  const EditMenuItemsScreen({
     super.key,
-    required this.categoryTitle,
-    required this.meals,
+    required this.plateTitle,
+    required this.menuItems,
   });
 
   @override
-  State<EditMealsScreen> createState() => _EditMealsScreenState();
+  State<EditMenuItemsScreen> createState() => _EditMenuItemsScreenState();
 }
 
-class _EditMealsScreenState extends State<EditMealsScreen> {
-  late List<Meal> _editableMeals;
+class _EditMenuItemsScreenState extends State<EditMenuItemsScreen> {
+  late List<MenuItem> _editableMenuItems;
 
-  /// Newly added meals Rs. €“ should NOT appear in MealsScreen
-  final List<Meal> _newMeals = [];
+  /// Newly added menu Items Rs. €“ should NOT appear in MenuItemsScreen
+  final List<MenuItem> _newMenuItems = [];
 
   @override
   void initState() {
     super.initState();
-    _editableMeals = [...widget.meals];
+    _editableMenuItems = [...widget.menuItems];
   }
 
-  void _removeMeal(int index) {
-    setState(() => _editableMeals.removeAt(index));
+  void _removeItem(int index) {
+    setState(() => _editableMenuItems.removeAt(index));
   }
 
-  Future<void> _showAddMealDialog() async {
+  Future<void> _showAddItemDialog() async {
     final titleCtrl = TextEditingController();
     final priceCtrl = TextEditingController(text: '120');
 
     final res = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("Add new meal",style: TextStyle(color: Colors.green),),
+        title: const Text("Add new Item",style: TextStyle(color: Colors.green),),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -64,31 +64,31 @@ class _EditMealsScreenState extends State<EditMealsScreen> {
 
     if (title.isEmpty || price <= 0) return;
 
-    final newMeal = Meal(
+    final newMenuItem = MenuItem(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
-      categories: [],
-      title: title,
-      imageUrl: "", // no network call Rs. †’ no crash
-      
-      ingredients: const [],
-      steps: const [],
-      isGlutenFree: false,
-      isVegan: false,
-      isVegetarian: false,
-      isLactoseFree: false,
+      plates: [],
+      name: title,
+      // imageUrl: "", // no network call Rs. †’ no crash
+      //
+      // ingredients: const [],
+      // steps: const [],
+      // isGlutenFree: false,
+      // isVegan: false,
+      // isVegetarian: false,
+      // isLactoseFree: false,
       pricePerPlate: price,
     );
 
     setState(() {
-      _editableMeals.add(newMeal);
-      _newMeals.add(newMeal); // but return separately
+      _editableMenuItems.add(newMenuItem);
+      _newMenuItems.add(newMenuItem); // but return separately
     });
   }
 
   void _saveAndPop() {
     Navigator.of(context).pop({
-      'updatedMeals': _editableMeals,
-      'addedMeals': _newMeals,
+      'updatedMenuItems': _editableMenuItems,
+      'addedMenuItems': _newMenuItems,
     });
   }
 
@@ -101,25 +101,25 @@ class _EditMealsScreenState extends State<EditMealsScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text("Edit: ${widget.categoryTitle}"),
+          title: Text("Edit: ${widget.plateTitle}"),
           leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _saveAndPop),
         ),
         body: ListView.builder(
-          itemCount: _editableMeals.length,
+          itemCount: _editableMenuItems.length,
           itemBuilder: (ctx, i) {
-            final meal = _editableMeals[i];
+            final menuItem = _editableMenuItems[i];
             return ListTile(
-              title: Text(meal.title),
-              subtitle: Text("Rs. ${meal.pricePerPlate.toStringAsFixed(0)} / plate"),
+              title: Text(menuItem.name),
+              subtitle: Text("Rs. ${menuItem.pricePerPlate.toStringAsFixed(0)} / plate"),
               trailing: IconButton(
                 icon: const Icon(Icons.delete, color: Colors.red),
-                onPressed: () => _removeMeal(i),
+                onPressed: () => _removeItem(i),
               ),
             );
           },
         ),
         floatingActionButton: FloatingActionButton(
-          onPressed: _showAddMealDialog,
+          onPressed: _showAddItemDialog,
           child: const Icon(Icons.add),
         ),
       ),

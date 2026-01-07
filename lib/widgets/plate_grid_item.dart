@@ -1,25 +1,25 @@
-// lib/widgets/category_grid_item.dart
+// lib/widgets/plate_grid_item.dart
 import 'package:flutter/material.dart';
 import 'package:catering_app/models/plate.dart';
 
-class CategoryGridItem extends StatelessWidget {
-  const CategoryGridItem({
+class PlateGridItem extends StatelessWidget {
+  const PlateGridItem({
     super.key,
     required this.plate,
-    required this.onSelectCategory,
+    required this.onSelectPlate,
     this.onDelete,
     this.perPlate,
   });
 
   final Plate plate;
-  final void Function() onSelectCategory;
+  final void Function() onSelectPlate;
   final void Function()? onDelete;
-  final double? perPlate; // sum of all plate-price for meals in this category
+  final double? perPlate; // sum of all plate-price for Items in this category
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: onSelectCategory,
+      onTap: onSelectPlate,
       splashColor: Theme.of(context).primaryColor,
       borderRadius: BorderRadius.circular(16),
       child: Container(

@@ -81,7 +81,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
                     ),
               ),
               subtitle: Text(
-                'Only include gluten-free meals.',
+                'Only include gluten-free menu items.',
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
@@ -103,7 +103,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
                     ),
               ),
               subtitle: Text(
-                'Only include lactose-free meals.',
+                'Only include lactose-free menu items.',
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
@@ -125,7 +125,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
                     ),
               ),
               subtitle: Text(
-                'Only include vegetarian meals.',
+                'Only include vegetarian menu items.',
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
@@ -147,7 +147,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
                     ),
               ),
               subtitle: Text(
-                'Only include vegan meals.',
+                'Only include vegan menu items.',
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       color: Theme.of(context).colorScheme.onSurface,
                     ),

@@ -1,19 +1,19 @@
 import 'package:catering_app/screens/addeditmeals.dart';
 import 'package:flutter/material.dart';
-import 'package:catering_app/models/meal.dart';
-import 'package:catering_app/data/meals_repository.dart';
-class ManageMealsScreen extends StatefulWidget {
+import 'package:catering_app/models/menu-item.dart';
+import 'package:catering_app/data/menu-items_repository.dart';
+class ManageMenuItemsScreen extends StatefulWidget {
   static const routeName = '/manage-meals';
 
   final String? plateId;
-  const ManageMealsScreen({super.key, this.plateId});
+  const ManageMenuItemsScreen({super.key, this.plateId});
 
   @override
-  State<ManageMealsScreen> createState() => _ManageMealsScreenState();
+  State<ManageMenuItemsScreen> createState() => _ManageMenuItemsScreenState();
 }
 
-class _ManageMealsScreenState extends State<ManageMealsScreen> {
-  List<Meal> _meals = [];
+class _ManageMenuItemsScreenState extends State<ManageMenuItemsScreen> {
+  List<MenuItem> _meals = [];
   bool _isLoading = true;
   String _searchQuery = '';
 
@@ -26,7 +26,7 @@ class _ManageMealsScreenState extends State<ManageMealsScreen> {
   Future<void> _loadMeals() async {
     setState(() => _isLoading = true);
     try {
-      final meals = await MealsRepository.instance.getAllMeals();
+      final meals = await MenuItemsRepository.instance.getAllMenuItems();
       setState(() {
         _meals = meals;
         _isLoading = false;
@@ -41,12 +41,12 @@ class _ManageMealsScreenState extends State<ManageMealsScreen> {
     }
   }
 
-  Future<void> _deleteMeal(Meal meal) async {
+  Future<void> _deleteMeal(MenuItem meal) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Meal?'),
-        content: Text('Are you sure you want to delete "${meal.title}"?'),
+        content: Text('Are you sure you want to delete "${meal.name}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -63,7 +63,7 @@ class _ManageMealsScreenState extends State<ManageMealsScreen> {
 
     if (confirm == true) {
       try {
-        await MealsRepository.instance.deleteMeal(meal.id);
+        await MenuItemsRepository.instance.deleteMenuItem(meal.id);
         await _loadMeals();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -80,28 +80,28 @@ class _ManageMealsScreenState extends State<ManageMealsScreen> {
     }
   }
 
-  Future<void> _toggleMealAssignment(Meal meal) async {
+  Future<void> _toggleMealAssignment(MenuItem meal) async {
     if (widget.plateId == null) return;
 
-    final isAdding = !meal.categories.contains(widget.plateId);
+    final isAdding = !meal.plates.contains(widget.plateId);
     
     // --- Optimistic UI Update ---
     setState(() {
       final index = _meals.indexWhere((m) => m.id == meal.id);
       if (index != -1) {
-        final updatedCategories = List<String>.from(meal.categories);
+        final updatedPlates = List<String>.from(meal.plates);
         if (isAdding) {
-          updatedCategories.add(widget.plateId!);
+          updatedPlates.add(widget.plateId!);
         } else {
-          updatedCategories.remove(widget.plateId);
+          updatedPlates.remove(widget.plateId);
         }
-        _meals[index] = _meals[index].copyWith(categories: updatedCategories);
+        _meals[index] = _meals[index].copyWith(plates: updatedPlates);
       }
     });
 
     try {
       // Use the fast specialized update
-      await MealsRepository.instance.togglePlateInMeal(meal.id, widget.plateId!, isAdding);
+      await MenuItemsRepository.instance.togglePlateInMenuItem(meal.id, widget.plateId!, isAdding);
     } catch (e) {
       // Revert UI on failure
       await _loadMeals();
@@ -113,7 +113,7 @@ class _ManageMealsScreenState extends State<ManageMealsScreen> {
     }
   }
 
-  void _addOrEditMeal([Meal? meal]) async {
+  void _addOrEditMeal([MenuItem? meal]) async {
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -126,10 +126,10 @@ class _ManageMealsScreenState extends State<ManageMealsScreen> {
     }
   }
 
-  List<Meal> get _filteredMeals {
+  List<MenuItem> get _filteredMeals {
     if (_searchQuery.isEmpty) return _meals;
     return _meals.where((meal) =>
-      meal.title.toLowerCase().contains(_searchQuery.toLowerCase())
+      meal.name.toLowerCase().contains(_searchQuery.toLowerCase())
     ).toList();
   }
 
@@ -208,27 +208,30 @@ class _ManageMealsScreenState extends State<ManageMealsScreen> {
                                       : null,
                                   leading: widget.plateId != null
                                       ? Checkbox(
-                                          value: meal.categories.contains(widget.plateId),
+                                          value: meal.plates.contains(widget.plateId),
                                           onChanged: (_) => _toggleMealAssignment(meal),
                                         )
-                                      : (meal.imageUrl.isNotEmpty
-                                          ? ClipRRect(
-                                              borderRadius: BorderRadius.circular(8),
-                                              child: Image.network(
-                                                meal.imageUrl,
-                                                width: 60,
-                                                height: 60,
-                                                fit: BoxFit.cover,
-                                                errorBuilder: (ctx, error, stack) =>
-                                                    Container(
-                                                  width: 60,
-                                                  height: 60,
-                                                  color: Colors.grey.shade300,
-                                                  child: const Icon(Icons.restaurant),
-                                                ),
-                                              ),
-                                            )
-                                          : Container(
+                                      :
+                                  // (meal.imageUrl.isNotEmpty
+                                  //         ?
+                                  // ClipRRect(
+                                  //             borderRadius: BorderRadius.circular(8),
+                                  //             child: Image.network(
+                                  //               meal.imageUrl,
+                                  //               width: 60,
+                                  //               height: 60,
+                                  //               fit: BoxFit.cover,
+                                  //               errorBuilder: (ctx, error, stack) =>
+                                  //                   Container(
+                                  //                 width: 60,
+                                  //                 height: 60,
+                                  //                 color: Colors.grey.shade300,
+                                  //                 child: const Icon(Icons.restaurant),
+                                  //               ),
+                                  //             ),
+                                  //           )
+                                  //         :
+                                  Container(
                                               width: 60,
                                               height: 60,
                                               decoration: BoxDecoration(
@@ -236,27 +239,29 @@ class _ManageMealsScreenState extends State<ManageMealsScreen> {
                                                 borderRadius: BorderRadius.circular(8),
                                               ),
                                               child: const Icon(Icons.restaurant),
-                                            )),
+                                            )
+                                // )
+                                ,
                                 title: Text(
-                                  meal.title,
+                                  meal.name,
                                   style: const TextStyle(fontWeight: FontWeight.bold),
                                 ),
                                 subtitle: Text(
                                   'Rs. ${meal.pricePerPlate.toStringAsFixed(0)} / plate',
                                 ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.edit, color: Colors.blue),
-                                      onPressed: () => _addOrEditMeal(meal),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete, color: Colors.red),
-                                      onPressed: () => _deleteMeal(meal),
-                                    ),
-                                  ],
-                                ),
+                                // trailing: Row(
+                                //   mainAxisSize: MainAxisSize.min,
+                                //   children: [
+                                //     IconButton(
+                                //       icon: const Icon(Icons.edit, color: Colors.blue),
+                                //       onPressed: () => _addOrEditMeal(meal),
+                                //     ),
+                                //     IconButton(
+                                //       icon: const Icon(Icons.delete, color: Colors.red),
+                                //       onPressed: () => _deleteMeal(meal),
+                                //     ),
+                                //   ],
+                                // ),
                               ),
                             );
                           },
@@ -265,11 +270,11 @@ class _ManageMealsScreenState extends State<ManageMealsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _addOrEditMeal(),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Meal'),
-      ),
+      // floatingActionButton: FloatingActionButton.extended(
+      //   onPressed: () => _addOrEditMeal(),
+      //   icon: const Icon(Icons.add),
+      //   label: const Text('Add Meal'),
+      // ),
     );
   }
 }

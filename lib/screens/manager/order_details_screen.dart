@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import 'package:catering_app/models/order.dart';
-import 'package:catering_app/models/meal.dart';
+import 'package:catering_app/models/menu-item.dart';
 import 'package:catering_app/data/orders_repository.dart';
-import 'package:catering_app/data/meals_repository.dart';
+import 'package:catering_app/data/menu-items_repository.dart';
 
 class OrderDetailsScreen extends StatefulWidget {
   final Order order;
@@ -93,15 +93,15 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     }
   }
 
-  Future<void> _editMealPrice(Meal meal) async {
+  Future<void> _editMenuItemPrice(MenuItem menuItem) async {
     final priceController = TextEditingController(
-      text: meal.pricePerPlate.toStringAsFixed(0) ?? '0',
+      text: menuItem.pricePerPlate.toStringAsFixed(0),
     );
 
     final newPrice = await showDialog<double>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Edit Price - ${meal.title}'),
+        title: Text('Edit Price - ${menuItem.name}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -138,26 +138,26 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     priceController.dispose();
 
     if (newPrice != null) {
-      await _updateMealPrice(meal.id, newPrice);
+      await _updateMenuItemPrice(menuItem.id, newPrice);
     }
   }
 
-  Future<void> _updateMealPrice(String mealId, double newPrice) async {
+  Future<void> _updateMenuItemPrice(String menuItemId, double newPrice) async {
     try {
-      // Update the meal in the order's meals list
-      final updatedMeals = _order.meals.map((m) {
-        if (m.id == mealId) {
-          return Meal(
+      // Update the menu item in the order's menu items list
+      final updatedMenuItems = _order.menuItems.map((m) {
+        if (m.id == menuItemId) {
+          return MenuItem(
             id: m.id,
-            categories: m.categories,
-            title: m.title,
-            imageUrl: m.imageUrl,
-            ingredients: m.ingredients,
-            steps: m.steps,
-            isGlutenFree: m.isGlutenFree,
-            isLactoseFree: m.isLactoseFree,
-            isVegan: m.isVegan,
-            isVegetarian: m.isVegetarian,
+            plates: m.plates,
+            name: m.name,
+            // imageUrl: m.imageUrl,
+            // ingredients: m.ingredients,
+            // steps: m.steps,
+            // isGlutenFree: m.isGlutenFree,
+            // isLactoseFree: m.isLactoseFree,
+            // isVegan: m.isVegan,
+            // isVegetarian: m.isVegetarian,
             pricePerPlate: newPrice,
           );
         }
@@ -165,9 +165,9 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       }).toList();
 
       // Recalculate total amount
-      final mealsTotal = updatedMeals.fold<double>(
+      final menuItemsTotal = updatedMenuItems.fold<double>(
         0.0,
-        (sum, meal) => sum + (meal.pricePerPlate),
+        (sum, menuItem) => sum + (menuItem.pricePerPlate),
       ) * _order.guestCount;
 
       final customTotal = _order.customItems.fold<double>(
@@ -175,12 +175,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         (sum, item) => sum + item.total,
       );
 
-      final newTotalAmount = mealsTotal + customTotal + _order.extraCharges - _order.discount;
+      final newTotalAmount = menuItemsTotal + customTotal + _order.extraCharges - _order.discount;
 
       // Update in Firestore
-      await OrdersRepository.instance.updateMealPriceAndTotal(
+      await OrdersRepository.instance.updateMenuItemPriceAndTotal(
         _order.id,
-        updatedMeals,
+        updatedMenuItems,
         newTotalAmount,
       );
 
@@ -206,35 +206,34 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     }
   }
 
-  Future<void> _showAddMealsDialog() async {
-    final currentMealIds = _order.meals.map((m) => m.id).toSet();
-    // NEW: Fetch meals from repository instead of dummyMeals
-    final availableMeals = await MealsRepository.instance.getAllMeals();
-    final remainingMeals = availableMeals
-        .where((m) => !currentMealIds.contains(m.id))
+  Future<void> _showAddMenuItemsDialog() async {
+    final currentMenuItemIds = _order.menuItems.map((m) => m.id).toSet();
+    final allMenuItems = await MenuItemsRepository.instance.getAllMenuItems();
+    final remainingMenuItems = allMenuItems
+        .where((m) => !currentMenuItemIds.contains(m.id))
         .toList();
 
     if (!mounted) return;
 
-    final selectedMeals = await showDialog<List<Meal>>(
+    final selectedMenuItems = await showDialog<List<MenuItem>>(
       context: context,
-      builder: (ctx) => _AddMealsDialog(availableMeals: remainingMeals),
+      builder: (ctx) => _AddMenuItemsDialog(availableMenuItems: remainingMenuItems),
     );
 
-    if (selectedMeals != null && selectedMeals.isNotEmpty) {
-      await _addMealsToOrder(selectedMeals);
+    if (selectedMenuItems != null && selectedMenuItems.isNotEmpty) {
+      await _addMenuItemsToOrder(selectedMenuItems);
     }
   }
 
-  Future<void> _addMealsToOrder(List<Meal> newMeals) async {
+  Future<void> _addMenuItemsToOrder(List<MenuItem> newMenuItems) async {
     try {
-      await OrdersRepository.instance.addMealsToOrder(_order.id, newMeals);
+      await OrdersRepository.instance.addMenuItemsToOrder(_order.id, newMenuItems);
       await _refreshOrder();
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${newMeals.length} meal(s) added successfully'),
+            content: Text('${newMenuItems.length} item(s) added successfully'),
             backgroundColor: Colors.green,
           ),
         );
@@ -243,7 +242,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error adding meals: $e'),
+            content: Text('Error adding items: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -251,11 +250,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     }
   }
 
-  Future<void> _removeMealFromOrder(Meal meal) async {
-    if (_order.meals.length <= 1) {
+  Future<void> _removeMenuItemFromOrder(MenuItem menuItem) async {
+    if (_order.menuItems.length <= 1) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Cannot remove the last meal from order'),
+          content: Text('Cannot remove the last item from order'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -265,8 +264,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remove Meal?'),
-        content: Text('Remove "${meal.title}" from this order?'),
+        title: const Text('Remove Menu Item?'),
+        content: Text('Remove "${menuItem.name}" from this order?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -283,13 +282,13 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
     if (confirm == true) {
       try {
-        await OrdersRepository.instance.removeMealFromOrder(_order.id, meal.id);
+        await OrdersRepository.instance.removeMenuItemFromOrder(_order.id, menuItem.id);
         await _refreshOrder();
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Meal removed successfully'),
+              content: Text('Menu item removed successfully'),
               backgroundColor: Colors.green,
             ),
           );
@@ -298,7 +297,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error removing meal: $e'),
+              content: Text('Error removing item: $e'),
               backgroundColor: Colors.red,
             ),
           );
@@ -307,24 +306,24 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     }
   }
 
-  Color _getStatusColor(MealStatus status) {
+  Color _getStatusColor(MenuItemStatus status) {
     switch (status) {
-      case MealStatus.notStarted:
+      case MenuItemStatus.notStarted:
         return Colors.grey;
-      case MealStatus.preparing:
+      case MenuItemStatus.preparing:
         return Colors.orange;
-      case MealStatus.prepared:
+      case MenuItemStatus.prepared:
         return Colors.green;
     }
   }
 
-  String _getStatusText(MealStatus status) {
+  String _getStatusText(MenuItemStatus status) {
     switch (status) {
-      case MealStatus.notStarted:
+      case MenuItemStatus.notStarted:
         return 'Not Started';
-      case MealStatus.preparing:
+      case MenuItemStatus.preparing:
         return 'Preparing';
-      case MealStatus.prepared:
+      case MenuItemStatus.prepared:
         return 'Prepared';
     }
   }
@@ -383,7 +382,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                _infoTile('Category', _order.categoryTitle),
+                _infoTile('Plate', _order.plateTitle),
                 _infoTile(
                   'Date',
                   DateFormat('dd MMM yyyy | hh:mm a').format(_order.functionDate),
@@ -413,9 +412,9 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                     if (_order.status == OrderStatus.pending ||
                         _order.status == OrderStatus.accepted)
                       TextButton.icon(
-                        onPressed: _showAddMealsDialog,
+                        onPressed: _showAddMenuItemsDialog,
                         icon: const Icon(Icons.add_circle, size: 20),
-                        label: const Text('Add Meals'),
+                        label: const Text('Add Items'),
                         style: TextButton.styleFrom(
                           foregroundColor: Colors.green,
                         ),
@@ -424,30 +423,30 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                 ),
                 const SizedBox(height: 8),
 
-                ..._order.meals.asMap().entries.map((entry) {
-                  final meal = entry.value;
-                  final progress = _order.mealProgress.firstWhere(
-                    (mp) => mp.mealTitle == meal.title,
-                    orElse: () => MealProgress(
-                      mealId: meal.id,
-                      mealTitle: meal.title,
+                ..._order.menuItems.asMap().entries.map((entry) {
+                  final menuItem = entry.value;
+                  final progress = _order.menuItemProgress.firstWhere(
+                    (mp) => mp.menuItemId == menuItem.id,
+                    orElse: () => MenuItemProgress(
+                      menuItemId: menuItem.id,
+                      menuItemTitle: menuItem.name,
                     ),
                   );
 
                   return Card(
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
-                      title: Text(meal.title),
+                      title: Text(menuItem.name),
                       subtitle: Row(
                         children: [
                           Text(
-                            'Rs. ${meal.pricePerPlate.toStringAsFixed(0)} / plate',
+                            'Rs. ${menuItem.pricePerPlate.toStringAsFixed(0)} / plate',
                           ),
                           if (_order.status == OrderStatus.accepted ||
                               _order.status == OrderStatus.inProgress) ...[
                             const SizedBox(width: 8),
                             InkWell(
-                              onTap: () => _editMealPrice(meal),
+                              onTap: () => _editMenuItemPrice(menuItem),
                               child: const Icon(
                                 Icons.edit,
                                 size: 16,
@@ -481,7 +480,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           if (_order.status == OrderStatus.pending)
                             IconButton(
                               icon: const Icon(Icons.remove_circle, color: Colors.red),
-                              onPressed: () => _removeMealFromOrder(meal),
+                              onPressed: () => _removeMenuItemFromOrder(menuItem),
                             ),
                         ],
                       ),
@@ -664,29 +663,29 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   }
 }
 
-// Dialog for selecting meals to add
-class _AddMealsDialog extends StatefulWidget {
-  final List<Meal> availableMeals;
+// Dialog for selecting menu items to add
+class _AddMenuItemsDialog extends StatefulWidget {
+  final List<MenuItem> availableMenuItems;
 
-  const _AddMealsDialog({required this.availableMeals});
+  const _AddMenuItemsDialog({required this.availableMenuItems});
 
   @override
-  State<_AddMealsDialog> createState() => _AddMealsDialogState();
+  State<_AddMenuItemsDialog> createState() => _AddMenuItemsDialogState();
 }
 
-class _AddMealsDialogState extends State<_AddMealsDialog> {
-  final Set<String> _selectedMealIds = {};
+class _AddMenuItemsDialogState extends State<_AddMenuItemsDialog> {
+  final Set<String> _selectedMenuItemIds = {};
 
-  Future<void> _createCustomMeal() async {
-    final result = await showDialog<Meal>(
+  Future<void> _createCustomMenuItem() async {
+    final result = await showDialog<MenuItem>(
       context: context,
-      builder: (ctx) => const _CreateCustomMealDialog(),
+      builder: (ctx) => const _CreateCustomMenuItemDialog(),
     );
 
     if (result != null) {
       setState(() {
-        widget.availableMeals.add(result);
-        _selectedMealIds.add(result.id);
+        widget.availableMenuItems.add(result);
+        _selectedMenuItemIds.add(result.id);
       });
     }
   }
@@ -694,7 +693,7 @@ class _AddMealsDialogState extends State<_AddMealsDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add Meals to Order'),
+      title: const Text('Add Menu Items to Order'),
       content: SizedBox(
         width: double.maxFinite,
         child: Column(
@@ -704,9 +703,9 @@ class _AddMealsDialogState extends State<_AddMealsDialog> {
               width: double.infinity,
               margin: const EdgeInsets.only(bottom: 16),
               child: OutlinedButton.icon(
-                onPressed: _createCustomMeal,
+                onPressed: _createCustomMenuItem,
                 icon: const Icon(Icons.add),
-                label: const Text('Create Custom Meal'),
+                label: const Text('Create Custom Item'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.blue,
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -714,11 +713,11 @@ class _AddMealsDialogState extends State<_AddMealsDialog> {
               ),
             ),
 
-            if (widget.availableMeals.isEmpty)
+            if (widget.availableMenuItems.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                  'No meals available. Create a custom meal!',
+                  'No items available. Create a custom one!',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.grey),
                 ),
@@ -727,23 +726,23 @@ class _AddMealsDialogState extends State<_AddMealsDialog> {
               Flexible(
                 child: ListView.builder(
                   shrinkWrap: true,
-                  itemCount: widget.availableMeals.length,
+                  itemCount: widget.availableMenuItems.length,
                   itemBuilder: (ctx, index) {
-                    final meal = widget.availableMeals[index];
-                    final isSelected = _selectedMealIds.contains(meal.id);
+                    final menuItem = widget.availableMenuItems[index];
+                    final isSelected = _selectedMenuItemIds.contains(menuItem.id);
 
                     return CheckboxListTile(
-                      title: Text(meal.title),
+                      title: Text(menuItem.name),
                       subtitle: Text(
-                        'Rs. ${meal.pricePerPlate.toStringAsFixed(0) ?? '0'} / plate',
+                        'Rs. ${menuItem.pricePerPlate.toStringAsFixed(0)} / plate',
                       ),
                       value: isSelected,
                       onChanged: (checked) {
                         setState(() {
                           if (checked == true) {
-                            _selectedMealIds.add(meal.id);
+                            _selectedMenuItemIds.add(menuItem.id);
                           } else {
-                            _selectedMealIds.remove(meal.id);
+                            _selectedMenuItemIds.remove(menuItem.id);
                           }
                         });
                       },
@@ -760,30 +759,30 @@ class _AddMealsDialogState extends State<_AddMealsDialog> {
           child: const Text('Cancel'),
         ),
         ElevatedButton(
-          onPressed: _selectedMealIds.isEmpty
+          onPressed: _selectedMenuItemIds.isEmpty
               ? null
               : () {
-                  final selectedMeals = widget.availableMeals
-                      .where((m) => _selectedMealIds.contains(m.id))
+                  final selectedMenuItems = widget.availableMenuItems
+                      .where((m) => _selectedMenuItemIds.contains(m.id))
                       .toList();
-                  Navigator.pop(context, selectedMeals);
+                  Navigator.pop(context, selectedMenuItems);
                 },
-          child: Text('Add ${_selectedMealIds.length} Meal(s)'),
+          child: Text('Add ${_selectedMenuItemIds.length} Item(s)'),
         ),
       ],
     );
   }
 }
 
-// Dialog for creating custom meal
-class _CreateCustomMealDialog extends StatefulWidget {
-  const _CreateCustomMealDialog();
+// Dialog for creating custom menu item
+class _CreateCustomMenuItemDialog extends StatefulWidget {
+  const _CreateCustomMenuItemDialog();
 
   @override
-  State<_CreateCustomMealDialog> createState() => _CreateCustomMealDialogState();
+  State<_CreateCustomMenuItemDialog> createState() => _CreateCustomMenuItemDialogState();
 }
 
-class _CreateCustomMealDialogState extends State<_CreateCustomMealDialog> {
+class _CreateCustomMenuItemDialogState extends State<_CreateCustomMenuItemDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _priceController = TextEditingController(text: '120');
@@ -794,32 +793,32 @@ class _CreateCustomMealDialogState extends State<_CreateCustomMealDialog> {
     _priceController.dispose();
     super.dispose();
   }
-  void _createMeal() {
+  void _createMenuItem() {
     if (!_formKey.currentState!.validate()) return;
 
     final price = double.tryParse(_priceController.text) ?? 120.0;
 
-    final meal = Meal(
+    final menuItem = MenuItem(
       id: const Uuid().v4(),
-      categories: ['custom'],
-      title: _nameController.text.trim(),
-      imageUrl: '',
-      ingredients: [],
-      steps: [],
-      isGlutenFree: false,
-      isLactoseFree: false,
-      isVegan: false,
-      isVegetarian: false,
+      plates: ['custom'],
+      name: _nameController.text.trim(),
+      // imageUrl: '',
+      // ingredients: [],
+      // steps: [],
+      // isGlutenFree: false,
+      // isLactoseFree: false,
+      // isVegan: false,
+      // isVegetarian: false,
       pricePerPlate: price,
     );
 
-    Navigator.pop(context, meal);
+    Navigator.pop(context, menuItem);
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Create Custom Meal'),
+      title: const Text('Create Custom Menu Item'),
       content: Form(
         key: _formKey,
         child: Column(
@@ -828,7 +827,7 @@ class _CreateCustomMealDialogState extends State<_CreateCustomMealDialog> {
             TextFormField(
               controller: _nameController,
               decoration: const InputDecoration(
-                labelText: 'Meal Name *',
+                labelText: 'Item Name *',
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.restaurant),
               ),
@@ -860,7 +859,7 @@ class _CreateCustomMealDialogState extends State<_CreateCustomMealDialog> {
           child: const Text('Cancel'),
         ),
         ElevatedButton(
-          onPressed: _createMeal,
+          onPressed: _createMenuItem,
           child: const Text('Create'),
         ),
       ],

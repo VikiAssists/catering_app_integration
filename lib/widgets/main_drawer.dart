@@ -49,14 +49,14 @@ class MainDrawer extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurface,
             ),
             title: Text(
-              'Meals',
+              'Menu Items',
               style: Theme.of(context).textTheme.titleSmall!.copyWith(
                     color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 24,
                   ),
             ),
             onTap: () {
-              onSelectScreen('meals');
+              onSelectScreen('menuItems');
             },
           ),
           ListTile(

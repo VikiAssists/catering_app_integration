@@ -1,6 +1,6 @@
 ﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:catering_app/models/order.dart' as app_order;
-import 'package:catering_app/models/meal.dart';
+import 'package:catering_app/models/menu-item.dart';
 
 class OrdersRepository {
   OrdersRepository._();
@@ -37,14 +37,14 @@ class OrdersRepository {
         .toList();
   }
 
-  /// Update meal price and recalculate total
-  Future<void> updateMealPriceAndTotal(
+  /// Update menu item price and recalculate total
+  Future<void> updateMenuItemPriceAndTotal(
     String orderId,
-    List<Meal> updatedMeals,
+    List<MenuItem> updatedMenuItems,
     double newTotalAmount,
   ) async {
     await _db.collection(_collection).doc(orderId).update({
-      'meals': updatedMeals.map((m) => m.toMap()).toList(),
+      'menuItems': updatedMenuItems.map((m) => m.toMap()).toList(),
       'totalAmount': newTotalAmount,
       'finalAmount': newTotalAmount,
     });
@@ -84,12 +84,12 @@ class OrdersRepository {
       'status': newStatus.name,
     });
 
-    // If all meals are prepared, automatically mark as completed
+    // If all menu items are prepared, automatically mark as completed
     if (newStatus == app_order.OrderStatus.accepted) {
       // Check if order should be marked as inProgress
       final order = await getOrderById(orderId);
-      if (order != null && order.mealProgress.any(
-        (mp) => mp.status != app_order.MealStatus.notStarted
+      if (order != null && order.menuItemProgress.any(
+        (mp) => mp.status != app_order.MenuItemStatus.notStarted
       )) {
         await _db.collection(_collection).doc(orderId).update({
           'status': app_order.OrderStatus.inProgress.name,
@@ -98,45 +98,45 @@ class OrdersRepository {
     }
   }
 
-  /// Update individual meal status
-  Future<void> updateMealStatus(
+  /// Update individual menu item status
+  Future<void> updateMenuItemStatus(
     String orderId,
-    String mealId,
-    app_order.MealStatus newStatus,
+    String menuItemId,
+    app_order.MenuItemStatus newStatus,
   ) async {
     // Get current order
     final order = await getOrderById(orderId);
     if (order == null) return;
 
-    // Update the specific meal's status
-    final updatedProgress = order.mealProgress.map((mp) {
-      if (mp.mealId == mealId) {
+    // Update the specific menu item's status
+    final updatedProgress = order.menuItemProgress.map((mp) {
+      if (mp.menuItemId == menuItemId) {
         return mp.copyWith(status: newStatus);
       }
       return mp;
     }).toList();
 
-    // Determine order status based on meal progress
+    // Determine order status based on menu item progress
     app_order.OrderStatus orderStatus = order.status;
     
     final anyInProgress = updatedProgress.any(
-      (mp) => mp.status == app_order.MealStatus.preparing
+      (mp) => mp.status == app_order.MenuItemStatus.preparing
     );
     final allCompleted = updatedProgress.every(
-      (mp) => mp.status == app_order.MealStatus.prepared
+      (mp) => mp.status == app_order.MenuItemStatus.prepared
     );
 
     if (allCompleted) {
       orderStatus = app_order.OrderStatus.completed;
     } else if (anyInProgress || updatedProgress.any(
-      (mp) => mp.status == app_order.MealStatus.prepared
+      (mp) => mp.status == app_order.MenuItemStatus.prepared
     )) {
       orderStatus = app_order.OrderStatus.inProgress;
     }
 
     // Update Firestore
     await _db.collection(_collection).doc(orderId).update({
-      'mealProgress': updatedProgress.map((mp) => mp.toMap()).toList(),
+      'menuItemProgress': updatedProgress.map((mp) => mp.toMap()).toList(),
       'status': orderStatus.name,
     });
   }
@@ -229,30 +229,30 @@ class OrdersRepository {
   }
 
   // ============================================
-  // MEAL MANAGEMENT METHODS
+  // MENU ITEM MANAGEMENT METHODS
   // ============================================
 
-  /// Add meals to existing order
-  Future<void> addMealsToOrder(String orderId, List<Meal> newMeals) async {
+  /// Add menu items to existing order
+  Future<void> addMenuItemsToOrder(String orderId, List<MenuItem> newMenuItems) async {
     final order = await getOrderById(orderId);
     if (order == null) throw Exception('Order not found');
 
-    // Combine existing and new meals
-    final updatedMeals = [...order.meals, ...newMeals];
+    // Combine existing and new menu items
+    final updatedMenuItems = [...order.menuItems, ...newMenuItems];
 
-    // Create meal progress for new meals
-    final newMealProgress = newMeals.map((meal) => app_order.MealProgress(
-      mealId: meal.id,
-      mealTitle: meal.title,
-      status: app_order.MealStatus.notStarted,
+    // Create menu item progress for new menu items
+    final newMenuItemProgress = newMenuItems.map((menuItem) => app_order.MenuItemProgress(
+      menuItemId: menuItem.id,
+      menuItemTitle: menuItem.name,
+      status: app_order.MenuItemStatus.notStarted,
     )).toList();
 
-    final updatedMealProgress = [...order.mealProgress, ...newMealProgress];
+    final updatedMenuItemProgress = [...order.menuItemProgress, ...newMenuItemProgress];
 
     // Calculate new total
-    final mealsTotal = updatedMeals.fold<double>(
+    final menuItemsTotal = updatedMenuItems.fold<double>(
       0.0,
-      (sum, meal) => sum + (meal.pricePerPlate),
+      (sum, menuItem) => sum + (menuItem.pricePerPlate),
     ) * order.guestCount;
 
     final customTotal = order.customItems.fold<double>(
@@ -260,39 +260,39 @@ class OrdersRepository {
       (sum, item) => sum + item.total,
     );
 
-    final newTotalAmount = mealsTotal + customTotal + order.extraCharges - order.discount;
+    final newTotalAmount = menuItemsTotal + customTotal + order.extraCharges - order.discount;
 
     // Update Firestore
     await _db.collection(_collection).doc(orderId).update({
-      'meals': updatedMeals.map((m) => m.toMap()).toList(),
-      'mealProgress': updatedMealProgress.map((mp) => mp.toMap()).toList(),
+      'menuItems': updatedMenuItems.map((m) => m.toMap()).toList(),
+      'menuItemProgress': updatedMenuItemProgress.map((mp) => mp.toMap()).toList(),
       'totalAmount': newTotalAmount,
       'finalAmount': newTotalAmount,
     });
   }
 
-  /// Remove meal from order
-  Future<void> removeMealFromOrder(String orderId, String mealId) async {
+  /// Remove menu item from order
+  Future<void> removeMenuItemFromOrder(String orderId, String menuItemId) async {
     final order = await getOrderById(orderId);
     if (order == null) throw Exception('Order not found');
 
-    // Cannot remove if only one meal left
-    if (order.meals.length <= 1) {
-      throw Exception('Cannot remove the last meal from order');
+    // Cannot remove if only one menu item left
+    if (order.menuItems.length <= 1) {
+      throw Exception('Cannot remove the last menu item from order');
     }
 
-    // Remove the meal
-    final updatedMeals = order.meals.where((m) => m.id != mealId).toList();
+    // Remove the menu item
+    final updatedMenuItems = order.menuItems.where((m) => m.id != menuItemId).toList();
 
-    // Remove meal progress
-    final updatedMealProgress = order.mealProgress
-        .where((mp) => mp.mealId != mealId)
+    // Remove menu item progress
+    final updatedMenuItemProgress = order.menuItemProgress
+        .where((mp) => mp.menuItemId != menuItemId)
         .toList();
 
     // Recalculate total
-    final mealsTotal = updatedMeals.fold<double>(
+    final menuItemsTotal = updatedMenuItems.fold<double>(
       0.0,
-      (sum, meal) => sum + (meal.pricePerPlate),
+      (sum, menuItem) => sum + (menuItem.pricePerPlate),
     ) * order.guestCount;
 
     final customTotal = order.customItems.fold<double>(
@@ -300,12 +300,12 @@ class OrdersRepository {
       (sum, item) => sum + item.total,
     );
 
-    final newTotalAmount = mealsTotal + customTotal + order.extraCharges - order.discount;
+    final newTotalAmount = menuItemsTotal + customTotal + order.extraCharges - order.discount;
 
     // Update Firestore
     await _db.collection(_collection).doc(orderId).update({
-      'meals': updatedMeals.map((m) => m.toMap()).toList(),
-      'mealProgress': updatedMealProgress.map((mp) => mp.toMap()).toList(),
+      'menuItems': updatedMenuItems.map((m) => m.toMap()).toList(),
+      'menuItemProgress': updatedMenuItemProgress.map((mp) => mp.toMap()).toList(),
       'totalAmount': newTotalAmount,
       'finalAmount': newTotalAmount,
     });

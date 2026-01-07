@@ -71,10 +71,10 @@ class _ChefScreenState extends State<ChefScreen> {
                     itemCount: _acceptedOrders.length,
                     itemBuilder: (ctx, idx) {
                       final order = _acceptedOrders[idx];
-                      final completedMeals = order.mealProgress
-                          .where((mp) => mp.status == MealStatus.prepared)
+                      final completedMenuItems = order.menuItemProgress
+                          .where((mp) => mp.status == MenuItemStatus.prepared)
                           .length;
-                      final totalMeals = order.meals.length;
+                      final totalMenuItems = order.menuItems.length;
 
                       return Card(
                         margin: const EdgeInsets.only(bottom: 12),
@@ -99,7 +99,7 @@ class _ChefScreenState extends State<ChefScreen> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      order.categoryTitle,
+                                      order.plateTitle,
                                       style: const TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.bold,
@@ -112,13 +112,13 @@ class _ChefScreenState extends State<ChefScreen> {
                                         vertical: 4,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: completedMeals == totalMeals
+                                        color: completedMenuItems == totalMenuItems
                                             ? Colors.green
                                             : Colors.orange,
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(
-                                        '$completedMeals/$totalMeals',
+                                        '$completedMenuItems/$totalMenuItems',
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
@@ -138,12 +138,12 @@ class _ChefScreenState extends State<ChefScreen> {
                                 ),
                                 const SizedBox(height: 12),
                                 LinearProgressIndicator(
-                                  value: totalMeals > 0
-                                      ? completedMeals / totalMeals
+                                  value: totalMenuItems > 0
+                                      ? completedMenuItems / totalMenuItems
                                       : 0,
                                   backgroundColor: Colors.grey.shade300,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    completedMeals == totalMeals
+                                    completedMenuItems == totalMenuItems
                                         ? Colors.green
                                         : Colors.orange,
                                   ),

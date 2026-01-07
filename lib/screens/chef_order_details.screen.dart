@@ -21,10 +21,10 @@ class _ChefOrderDetailScreenState extends State<ChefOrderDetailScreen> {
     _order = widget.order;
   }
 
-  Future<void> _updateMealStatus(MealProgress mealProgress, MealStatus newStatus) async {
-    await OrdersRepository.instance.updateMealStatus(
+  Future<void> _updateMenuItemStatus(MenuItemProgress menuItemProgress, MenuItemStatus newStatus) async {
+    await OrdersRepository.instance.updateMenuItemStatus(
       _order.id,
-      mealProgress.mealId,
+      menuItemProgress.menuItemId,
       newStatus,
     );
 
@@ -36,13 +36,13 @@ class _ChefOrderDetailScreenState extends State<ChefOrderDetailScreen> {
     }
   }
 
-  Color _getStatusColor(MealStatus status) {
+  Color _getStatusColor(MenuItemStatus status) {
     switch (status) {
-      case MealStatus.notStarted:
+      case MenuItemStatus.notStarted:
         return Colors.grey;
-      case MealStatus.preparing:
+      case MenuItemStatus.preparing:
         return Colors.orange;
-      case MealStatus.prepared:
+      case MenuItemStatus.prepared:
         return Colors.green;
     }
   }
@@ -51,7 +51,7 @@ class _ChefOrderDetailScreenState extends State<ChefOrderDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Order Meals'),
+        title: const Text('Order Menu Items'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -64,7 +64,7 @@ class _ChefOrderDetailScreenState extends State<ChefOrderDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _order.categoryTitle,
+                    _order.plateTitle,
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -80,16 +80,16 @@ class _ChefOrderDetailScreenState extends State<ChefOrderDetailScreen> {
           ),
           const SizedBox(height: 20),
           const Text(
-            'Meals to Prepare',
+            'Menu Items to Prepare',
             style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold,color: Color.fromARGB(255, 255, 255, 255)),
           ),
           const SizedBox(height: 8),
-          ..._order.meals.map((meal) {
-            final progress = _order.mealProgress.firstWhere(
-              (mp) => mp.mealTitle == meal.title,
-              orElse: () => MealProgress(
-                mealId: meal.id,
-                mealTitle: meal.title,
+          ..._order.menuItems.map((menuItem) {
+            final progress = _order.menuItemProgress.firstWhere(
+              (mp) => mp.menuItemTitle == menuItem.name,
+              orElse: () => MenuItemProgress(
+                menuItemId: menuItem.id,
+                menuItemTitle: menuItem.name,
               ),
             );
 
@@ -105,7 +105,7 @@ class _ChefOrderDetailScreenState extends State<ChefOrderDetailScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            meal.title,
+                            menuItem.name,
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -138,9 +138,9 @@ class _ChefOrderDetailScreenState extends State<ChefOrderDetailScreen> {
                       children: [
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: progress.status == MealStatus.notStarted
-                                ? () => _updateMealStatus(
-                                    progress, MealStatus.preparing)
+                            onPressed: progress.status == MenuItemStatus.notStarted
+                                ? () => _updateMenuItemStatus(
+                                    progress, MenuItemStatus.preparing)
                                 : null,
                             child: const Text('Start'),
                           ),
@@ -148,9 +148,9 @@ class _ChefOrderDetailScreenState extends State<ChefOrderDetailScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: ElevatedButton(
-                            onPressed: progress.status == MealStatus.preparing
-                                ? () => _updateMealStatus(
-                                    progress, MealStatus.prepared)
+                            onPressed: progress.status == MenuItemStatus.preparing
+                                ? () => _updateMenuItemStatus(
+                                    progress, MenuItemStatus.prepared)
                                 : null,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.green,

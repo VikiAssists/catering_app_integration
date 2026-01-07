@@ -26,7 +26,7 @@ class OrdersScreen extends StatelessWidget {
             itemBuilder: (ctx, i) {
               final o = orders[i];
               return ListTile(
-                title: Text(o.categoryTitle),
+                title: Text(o.plateTitle),
                 subtitle: Text(
                     '${o.guestCount} guests Rs. ${o.finalAmount.toStringAsFixed(0)}'),
               );

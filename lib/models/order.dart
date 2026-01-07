@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'meal.dart';
+import 'menu-item.dart';
 
 /// 📊 ORDER STATUS
 enum OrderStatus { 
@@ -7,49 +7,49 @@ enum OrderStatus {
   accepted,     // Accepted by manager, sent to chef
   rejected,     // Rejected by manager
   inProgress,   // Chef is preparing
-  completed     // All meals prepared
+  completed     // All menu items prepared
 }
 
-/// 🍽️ MEAL STATUS
-enum MealStatus { 
+/// 🍽️ MENU ITEM STATUS
+enum MenuItemStatus { 
   notStarted,   // Not yet started
   preparing,    // Currently being prepared
   prepared      // Completed
 }
 
-/// 📋 MEAL PROGRESS TRACKER
-class MealProgress {
-  final String mealId;
-  final String mealTitle;
-  MealStatus status;
+/// 📋 MENU ITEM PROGRESS TRACKER
+class MenuItemProgress {
+  final String menuItemId;
+  final String menuItemTitle;
+  MenuItemStatus status;
 
-  MealProgress({
-    required this.mealId,
-    required this.mealTitle,
-    this.status = MealStatus.notStarted,
+  MenuItemProgress({
+    required this.menuItemId,
+    required this.menuItemTitle,
+    this.status = MenuItemStatus.notStarted,
   });
 
   Map<String, dynamic> toMap() => {
-        'mealId': mealId,
-        'mealTitle': mealTitle,
+        'menuItemId': menuItemId,
+        'menuItemTitle': menuItemTitle,
         'status': status.name, // Use .name for cleaner serialization
       };
 
-  factory MealProgress.fromMap(Map<String, dynamic> map) {
-    return MealProgress(
-      mealId: map['mealId'] ?? '',
-      mealTitle: map['mealTitle'] ?? '',
-      status: MealStatus.values.firstWhere(
+  factory MenuItemProgress.fromMap(Map<String, dynamic> map) {
+    return MenuItemProgress(
+      menuItemId: map['menuItemId'] ?? map['menuItemId'] ?? '', // Backward compatibility
+      menuItemTitle: map['menuItemTitle'] ?? map['menuItemTitle'] ?? '', // Backward compatibility
+      status: MenuItemStatus.values.firstWhere(
         (e) => e.name == map['status'],
-        orElse: () => MealStatus.notStarted,
+        orElse: () => MenuItemStatus.notStarted,
       ),
     );
   }
 
-  MealProgress copyWith({MealStatus? status}) {
-    return MealProgress(
-      mealId: mealId,
-      mealTitle: mealTitle,
+  MenuItemProgress copyWith({MenuItemStatus? status}) {
+    return MenuItemProgress(
+      menuItemId: menuItemId,
+      menuItemTitle: menuItemTitle,
       status: status ?? this.status,
     );
   }
@@ -87,7 +87,7 @@ class CustomItem {
 /// 📦 ORDER
 class Order {
   final String id;
-  final String categoryTitle;
+  final String plateTitle;
   final DateTime functionDate;
   final String venue;
   final int guestCount;
@@ -103,16 +103,16 @@ class Order {
   final double finalAmount;
 
   final DateTime createdAt;
-  final List<Meal> meals;
+  final List<MenuItem> menuItems;
   final List<CustomItem> customItems;
   
   // NEW FIELDS
   final OrderStatus status;
-  final List<MealProgress> mealProgress;
+  final List<MenuItemProgress> menuItemProgress;
 
   Order({
     required this.id,
-    required this.categoryTitle,
+    required this.plateTitle,
     required this.functionDate,
     required this.venue,
     required this.guestCount,
@@ -126,26 +126,26 @@ class Order {
     this.discount = 0,
     double? finalAmount,
     required this.createdAt,
-    required this.meals,
+    required this.menuItems,
     required this.customItems,
     this.status = OrderStatus.pending,
-    List<MealProgress>? mealProgress,
+    List<MenuItemProgress>? menuItemProgress,
   }) : 
     finalAmount = finalAmount ?? (totalAmount + extraCharges - discount),
-    mealProgress = mealProgress ?? _initializeMealProgress(meals);
+    menuItemProgress = menuItemProgress ?? _initializeMenuItemProgress(menuItems);
 
-  // Helper to initialize meal progress from meals
-  static List<MealProgress> _initializeMealProgress(List<Meal> meals) {
-    return meals.map((meal) => MealProgress(
-      mealId: meal.id,
-      mealTitle: meal.title,
-      status: MealStatus.notStarted,
+  // Helper to initialize menu item progress from menu items
+  static List<MenuItemProgress> _initializeMenuItemProgress(List<MenuItem> menuItems) {
+    return menuItems.map((menuItem) => MenuItemProgress(
+      menuItemId: menuItem.id,
+      menuItemTitle: menuItem.name,
+      status: MenuItemStatus.notStarted,
     )).toList();
   }
 
   Map<String, dynamic> toFirestore() {
     return {
-      'categoryTitle': categoryTitle,
+      'plateTitle': plateTitle,
       'functionDate': Timestamp.fromDate(functionDate),
       'venue': venue,
       'guestCount': guestCount,
@@ -159,32 +159,34 @@ class Order {
       'discount': discount,
       'finalAmount': finalAmount,
       'createdAt': Timestamp.fromDate(createdAt),
-      'meals': meals.map((m) => m.toMap()).toList(),
+      'menuItems': menuItems.map((m) => m.toMap()).toList(),
       'customItems': customItems.map((c) => c.toMap()).toList(),
       'status': status.name,
-      'mealProgress': mealProgress.map((mp) => mp.toMap()).toList(),
+      'menuItemProgress': menuItemProgress.map((mp) => mp.toMap()).toList(),
     };
   }
 
   factory Order.fromFirestore(String id, Map<String, dynamic> data) {
-    final meals = (data['meals'] as List?)
-        ?.map((e) => Meal.fromMap(e))
+    final menuItemsData = data['menuItems'] ?? data['menuItems']; // Backward compatibility
+    final menuItems = (menuItemsData as List?)
+        ?.map((e) => MenuItem.fromMap(e))
         .toList() ?? [];
 
-    // Load meal progress if exists, otherwise initialize from meals
-    List<MealProgress> loadedProgress;
-    if (data['mealProgress'] != null) {
-      loadedProgress = (data['mealProgress'] as List)
-          .map((e) => MealProgress.fromMap(e))
+    // Load menu item progress if exists, otherwise initialize from menu items
+    List<MenuItemProgress> loadedProgress;
+    final progressData = data['menuItemProgress'] ?? data['menuItemProgress']; // Backward compatibility
+    if (progressData != null) {
+      loadedProgress = (progressData as List)
+          .map((e) => MenuItemProgress.fromMap(e))
           .toList();
     } else {
-      // For existing orders without mealProgress, create it
-      loadedProgress = _initializeMealProgress(meals);
+      // For existing orders without menuItemProgress, create it
+      loadedProgress = _initializeMenuItemProgress(menuItems);
     }
 
     return Order(
       id: id,
-      categoryTitle: data['categoryTitle'] ?? '',
+      plateTitle: data['plateTitle'] ?? '',
       functionDate: (data['functionDate'] as Timestamp).toDate(),
       venue: data['venue'] ?? '',
       guestCount: data['guestCount'] ?? 0,
@@ -198,7 +200,7 @@ class Order {
       discount: (data['discount'] ?? 0).toDouble(),
       finalAmount: (data['finalAmount'] ?? 0).toDouble(),
       createdAt: (data['createdAt'] as Timestamp).toDate(),
-      meals: meals,
+      menuItems: menuItems,
       customItems: (data['customItems'] as List?)
           ?.map((e) => CustomItem.fromMap(e))
           .toList() ?? [],
@@ -206,28 +208,28 @@ class Order {
         (e) => e.name == data['status'],
         orElse: () => OrderStatus.pending,
       ),
-      mealProgress: loadedProgress,
+      menuItemProgress: loadedProgress,
     );
   }
 
   // Helper methods
   bool get isCompleted => 
-    mealProgress.isNotEmpty && 
-    mealProgress.every((mp) => mp.status == MealStatus.prepared);
+    menuItemProgress.isNotEmpty && 
+    menuItemProgress.every((mp) => mp.status == MenuItemStatus.prepared);
 
-  int get completedMealsCount => 
-    mealProgress.where((mp) => mp.status == MealStatus.prepared).length;
+  int get completedMenuItemsCount => 
+    menuItemProgress.where((mp) => mp.status == MenuItemStatus.prepared).length;
 
   double get completionPercentage => 
-    mealProgress.isEmpty ? 0 : (completedMealsCount / mealProgress.length);
+    menuItemProgress.isEmpty ? 0 : (completedMenuItemsCount / menuItemProgress.length);
 
   Order copyWith({
     OrderStatus? status,
-    List<MealProgress>? mealProgress,
+    List<MenuItemProgress>? menuItemProgress,
   }) {
     return Order(
       id: id,
-      categoryTitle: categoryTitle,
+      plateTitle: plateTitle,
       functionDate: functionDate,
       venue: venue,
       guestCount: guestCount,
@@ -241,10 +243,10 @@ class Order {
       discount: discount,
       finalAmount: finalAmount,
       createdAt: createdAt,
-      meals: meals,
+      menuItems: menuItems,
       customItems: customItems,
       status: status ?? this.status,
-      mealProgress: mealProgress ?? this.mealProgress,
+      menuItemProgress: menuItemProgress ?? this.menuItemProgress,
     );
   }
 }

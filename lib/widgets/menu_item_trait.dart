@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class MealItemTrait extends StatelessWidget {
-  const MealItemTrait({
+class MenuItemTrait extends StatelessWidget {
+  const MenuItemTrait({
     super.key,
     required this.icon,
     required this.label,

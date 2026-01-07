@@ -1,12 +1,12 @@
-﻿import 'package:catering_app/models/meal.dart';
+﻿import 'package:catering_app/models/menu-item.dart';
 import 'package:catering_app/data/plates_repository.dart';
 import 'package:catering_app/models/plate.dart';
 import 'package:uuid/uuid.dart';
 import 'package:flutter/material.dart';
-import 'package:catering_app/data/meals_repository.dart';
+import 'package:catering_app/data/menu-items_repository.dart';
 
 class AddEditMealScreen extends StatefulWidget {
-  final Meal? meal;
+  final MenuItem? meal;
 
   const AddEditMealScreen({super.key, this.meal});
 
@@ -20,26 +20,26 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   final _imageUrlController = TextEditingController();
   final _priceController = TextEditingController();
 
-  bool _isGlutenFree = false;
-  bool _isLactoseFree = false;
-  bool _isVegetarian = false;
-  bool _isVegan = false;
+  // bool _isGlutenFree = false;
+  // bool _isLactoseFree = false;
+  // bool _isVegetarian = false;
+  // bool _isVegan = false;
   
-  // NEW: Track selected categories
-  Set<String> _selectedCategories = {};
+  // NEW: Track selected plates
+  Set<String> _selectedPlates = {};
 
   @override
   void initState() {
     super.initState();
     if (widget.meal != null) {
-      _titleController.text = widget.meal!.title;
-      _imageUrlController.text = widget.meal!.imageUrl;
+      _titleController.text = widget.meal!.name;
+      // _imageUrlController.text = widget.meal!.imageUrl;
       _priceController.text = widget.meal!.pricePerPlate.toString();
-      _isGlutenFree = widget.meal!.isGlutenFree;
-      _isLactoseFree = widget.meal!.isLactoseFree;
-      _isVegetarian = widget.meal!.isVegetarian;
-      _isVegan = widget.meal!.isVegan;
-      _selectedCategories = Set.from(widget.meal!.categories);
+      // _isGlutenFree = widget.meal!.isGlutenFree;
+      // _isLactoseFree = widget.meal!.isLactoseFree;
+      // _isVegetarian = widget.meal!.isVegetarian;
+      // _isVegan = widget.meal!.isVegan;
+      _selectedPlates = Set.from(widget.meal!.plates);
     }
   }
 
@@ -54,40 +54,40 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   Future<void> _saveMeal() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // Validate at least one category is selected
-    if (_selectedCategories.isEmpty) {
+    // Validate at least one plate is selected
+    if (_selectedPlates.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select at least one category'),
+          content: Text('Please select at least one plate'),
           backgroundColor: Colors.orange,
         ),
       );
       return;
     }
 
-    final meal = Meal(
+    final meal = MenuItem(
       id: widget.meal?.id ?? const Uuid().v4(),
-      categories: _selectedCategories.toList(), // Use selected categories
-      title: _titleController.text.trim(),
-      imageUrl: _imageUrlController.text.trim(),
-      ingredients: widget.meal?.ingredients ?? [],
-      steps: widget.meal?.steps ?? [],
-      
-      isGlutenFree: _isGlutenFree,
-      isLactoseFree: _isLactoseFree,
-      isVegan: _isVegan,
-      isVegetarian: _isVegetarian,
+      plates: _selectedPlates.toList(), // Use selected plates
+      name: _titleController.text.trim(),
+      // imageUrl: _imageUrlController.text.trim(),
+      // ingredients: widget.meal?.ingredients ?? [],
+      // steps: widget.meal?.steps ?? [],
+      //
+      // isGlutenFree: _isGlutenFree,
+      // isLactoseFree: _isLactoseFree,
+      // isVegan: _isVegan,
+      // isVegetarian: _isVegetarian,
       pricePerPlate: double.tryParse(_priceController.text) ?? 0,
     );
 
     try {
       if (widget.meal == null) {
-        print('ðŸ”µ Adding meal: ${meal.id} - ${meal.title} to categories: ${meal.categories}');
-        await MealsRepository.instance.addMeal(meal);
+        print('ðŸ”µ Adding meal: ${meal.id} - ${meal.name} to plates: ${meal.plates}');
+        await MenuItemsRepository.instance.addMenuItem(meal);
         print('Rs. œ… Meal added successfully');
       } else {
-        print('ðŸ”µ Updating meal: ${meal.id} - ${meal.title}');
-        await MealsRepository.instance.updateMeal(meal);
+        print('ðŸ”µ Updating meal: ${meal.id} - ${meal.name}');
+        await MenuItemsRepository.instance.updateMenuItem(meal);
         print('Rs. œ… Meal updated successfully');
       }
 
@@ -169,9 +169,9 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
             ),
             const SizedBox(height: 24),
 
-            // NEW: Category Selection
+            // NEW: Plate Selection
             const Text(
-              'Categories *',
+              'Plates *',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -191,13 +191,13 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                     children: availablePlates.map((plate) {
                       return CheckboxListTile(
                         title: Text(plate.title),
-                        value: _selectedCategories.contains(plate.id),
+                        value: _selectedPlates.contains(plate.id),
                         onChanged: (bool? value) {
                           setState(() {
                             if (value == true) {
-                              _selectedCategories.add(plate.id);
+                              _selectedPlates.add(plate.id);
                             } else {
-                              _selectedCategories.remove(plate.id);
+                              _selectedPlates.remove(plate.id);
                             }
                           });
                         },
@@ -207,45 +207,45 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                 );
               },
             ),
-            if (_selectedCategories.isEmpty)
+            if (_selectedPlates.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
-                  'Please select at least one category',
+                  'Please select at least one plate',
                   style: TextStyle(color: Colors.orange, fontSize: 12),
                 ),
               ),
-            const SizedBox(height: 24),
-
-            const Text(
-              'Dietary Filters',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            SwitchListTile(
-              title: const Text('Gluten Free'),
-              value: _isGlutenFree,
-              onChanged: (val) => setState(() => _isGlutenFree = val),
-            ),
-            SwitchListTile(
-              title: const Text('Lactose Free'),
-              value: _isLactoseFree,
-              onChanged: (val) => setState(() => _isLactoseFree = val),
-            ),
-            SwitchListTile(
-              title: const Text('Vegetarian'),
-              value: _isVegetarian,
-              onChanged: (val) => setState(() => _isVegetarian = val),
-            ),
-            SwitchListTile(
-              title: const Text('Vegan'),
-              value: _isVegan,
-              onChanged: (val) => setState(() => _isVegan = val),
-            ),
+            // const SizedBox(height: 24),
+            //
+            // const Text(
+            //   'Dietary Filters',
+            //   style: TextStyle(
+            //     fontSize: 18,
+            //     fontWeight: FontWeight.bold,
+            //   ),
+            // ),
+            // const SizedBox(height: 8),
+            //
+            // SwitchListTile(
+            //   title: const Text('Gluten Free'),
+            //   value: _isGlutenFree,
+            //   onChanged: (val) => setState(() => _isGlutenFree = val),
+            // ),
+            // SwitchListTile(
+            //   title: const Text('Lactose Free'),
+            //   value: _isLactoseFree,
+            //   onChanged: (val) => setState(() => _isLactoseFree = val),
+            // ),
+            // SwitchListTile(
+            //   title: const Text('Vegetarian'),
+            //   value: _isVegetarian,
+            //   onChanged: (val) => setState(() => _isVegetarian = val),
+            // ),
+            // SwitchListTile(
+            //   title: const Text('Vegan'),
+            //   value: _isVegan,
+            //   onChanged: (val) => setState(() => _isVegan = val),
+            // ),
             const SizedBox(height: 24),
 
             ElevatedButton.icon(
