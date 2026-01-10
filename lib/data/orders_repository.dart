@@ -74,6 +74,21 @@ class OrdersRepository {
         .map((d) => app_order.Order.fromFirestore(d.id, d.data()))
         .toList();
   }
+  
+  /// Watch orders for specific date (real-time)
+  Stream<List<app_order.Order>> watchOrdersForDate(DateTime day) {
+    final start = DateTime(day.year, day.month, day.day);
+    final end = start.add(const Duration(days: 1));
+
+    return _db
+        .collection(_collection)
+        .where('functionDate', isGreaterThanOrEqualTo: Timestamp.fromDate(start))
+        .where('functionDate', isLessThan: Timestamp.fromDate(end))
+        .snapshots()
+        .map((snap) => snap.docs
+            .map((d) => app_order.Order.fromFirestore(d.id, d.data()))
+            .toList());
+  }
 
   /// Update order status (pending -> accepted/rejected)
   Future<void> updateOrderStatus(
@@ -306,6 +321,14 @@ class OrdersRepository {
     await _db.collection(_collection).doc(orderId).update({
       'menuItems': updatedMenuItems.map((m) => m.toMap()).toList(),
       'menuItemProgress': updatedMenuItemProgress.map((mp) => mp.toMap()).toList(),
+      'totalAmount': newTotalAmount,
+      'finalAmount': newTotalAmount,
+    });
+  }
+
+  /// Update total amount manually
+  Future<void> updateTotalAmount(String orderId, double newTotalAmount) async {
+    await _db.collection(_collection).doc(orderId).update({
       'totalAmount': newTotalAmount,
       'finalAmount': newTotalAmount,
     });

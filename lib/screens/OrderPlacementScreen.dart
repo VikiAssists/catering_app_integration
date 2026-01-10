@@ -214,7 +214,7 @@ class _OrderPlacementScreenState extends State<OrderPlacementScreen> {
     );
 
     if (!mounted) return;
-Navigator.of(context).pushNamedAndRemoveUntil('/orders', (route) => false);
+    Navigator.of(context).pushNamedAndRemoveUntil('/orders', (route) => route.isFirst);
   }
 
   @override
